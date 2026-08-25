@@ -2299,11 +2299,17 @@
   copyBtn.textContent = 'Copiar link';
   copyBtn.style.cssText = 'margin-left:4px;padding:3px 8px;border-radius:999px;border:1px solid rgba(255,255,255,0.18);' +
     'background:rgba(255,255,255,0.06);color:#cfd3ec;font-size:11px;cursor:pointer;';
-  copyBtn.onclick = function(e){
-    e.stopPropagation();
+
+  // Monta o link real que a plateia deve usar para acompanhar (sempre com a sala).
+  function buildShareableLink(){
     const url = new URL(window.location.href);
     url.searchParams.set('sala', sala);
-    navigator.clipboard.writeText(url.toString()).then(function(){
+    return url.toString();
+  }
+
+  copyBtn.onclick = function(e){
+    e.stopPropagation();
+    navigator.clipboard.writeText(buildShareableLink()).then(function(){
       copyBtn.textContent = 'Link copiado!';
       setTimeout(function(){ copyBtn.textContent = 'Copiar link'; }, 1500);
     });
@@ -2312,6 +2318,17 @@
   badge.appendChild(label);
   badge.appendChild(copyBtn);
   document.body.appendChild(badge);
+
+  // Atualiza o QR code existente no rodapé dos slides para apontar para o
+  // link real de acompanhamento (em vez do desenho estático anterior).
+  function updateBottomQr(){
+    const qrImg = document.getElementById('bottomQrImg');
+    if(!qrImg) return;
+    const link = buildShareableLink();
+    qrImg.src = 'https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=8&data=' + encodeURIComponent(link);
+    qrImg.alt = 'QR Code para acompanhar em: ' + link;
+  }
+  updateBottomQr();
 
   // ================= 4) INICIALIZAÇÃO =================
   ensureRoom().then(function(){
