@@ -1118,6 +1118,93 @@
     .dot-btn.active{width:20px;}
     .logo-tagline{display:none;}
   }
+
+  /* ===== ENQUETE AO VIVO (adicionado, não altera regras existentes) ===== */
+  .poll-box{
+    position:absolute;
+    top:clamp(78px,13vh,118px);
+    left:0;
+    right:0;
+    display:flex;
+    justify-content:center;
+    z-index:5;
+    pointer-events:none;
+  }
+  .poll-inner{
+    pointer-events:auto;
+    width:min(92%,460px);
+    background:rgba(10,14,39,0.92);
+    border:1px solid rgba(255,255,255,0.14);
+    border-radius:16px;
+    padding:14px 18px 12px;
+    box-shadow:0 10px 30px rgba(0,0,0,0.4);
+    backdrop-filter:blur(8px);
+  }
+  .poll-title{
+    font-size:12px;
+    font-weight:700;
+    letter-spacing:0.06em;
+    text-transform:uppercase;
+    color:var(--accent-cyan);
+    margin-bottom:10px;
+    text-align:center;
+  }
+  .poll-option{
+    position:relative;
+    display:block;
+    width:100%;
+    overflow:hidden;
+    background:rgba(255,255,255,0.05);
+    border:1px solid rgba(255,255,255,0.14);
+    border-radius:10px;
+    padding:0;
+    margin-bottom:8px;
+    cursor:pointer;
+    font-family:inherit;
+    text-align:left;
+  }
+  .poll-option:last-of-type{margin-bottom:0;}
+  .poll-option:hover:not(.poll-disabled){border-color:rgba(34,224,208,0.5);}
+  .poll-option.poll-disabled{cursor:default;}
+  .poll-option.poll-voted{border-color:var(--accent-cyan);}
+  .poll-option-fill{
+    position:absolute;
+    top:0;left:0;bottom:0;
+    width:0%;
+    background:rgba(34,224,208,0.22);
+    transition:width 0.5s ease;
+    z-index:0;
+  }
+  .poll-option-content{
+    position:relative;
+    z-index:1;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:10px;
+    padding:9px 14px;
+  }
+  .poll-option-label{
+    font-size:13px;
+    color:#fff;
+    font-weight:600;
+  }
+  .poll-option-count{
+    font-size:12px;
+    color:var(--text-sub);
+    font-weight:700;
+    flex-shrink:0;
+  }
+  .poll-total-line{
+    margin-top:8px;
+    text-align:center;
+    font-size:11px;
+    color:var(--text-sub);
+  }
+  @media (max-width:820px){
+    .poll-inner{padding:10px 12px 10px;}
+    .poll-option-label{font-size:12px;}
+  }
 </style>
 <script>
   function setRealVh(){
@@ -1301,6 +1388,27 @@
         <div class="slide-counter">Slide 6 de 22</div>
       </div>
 
+      <div class="poll-box" data-reveal="1" data-poll-id="conclusao-modelo-negocio">
+        <div class="poll-inner">
+          <div class="poll-title">Enquete rápida</div>
+          <button class="poll-option" type="button" data-option="a">
+            <span class="poll-option-fill" data-option-fill="a"></span>
+            <span class="poll-option-content">
+              <span class="poll-option-label">Vendo apenas transporte</span>
+              <span class="poll-option-count" data-option-count="a">0%</span>
+            </span>
+          </button>
+          <button class="poll-option" type="button" data-option="b">
+            <span class="poll-option-fill" data-option-fill="b"></span>
+            <span class="poll-option-content">
+              <span class="poll-option-label">Meu produto é informação</span>
+              <span class="poll-option-count" data-option-count="b">0%</span>
+            </span>
+          </button>
+          <div class="poll-total-line"><span data-poll-total>0</span> voto(s)</div>
+        </div>
+      </div>
+
       <div class="slide-body">
         <div class="badge"><span class="dot"></span>CONCLUSÃO</div>
         <h1 class="slide-title">Conclusão?</h1>
@@ -1366,6 +1474,27 @@
       <div class="top-row">
         <div class="logo-group"><div class="logo"><img class="logo-img" src="" alt="ImLog"></div><span class="logo-tagline">Escola da nova logística</span></div>
         <div class="slide-counter">Slide 9 de 22</div>
+      </div>
+
+      <div class="poll-box" data-reveal="1" data-poll-id="sintese-diferenciacao">
+        <div class="poll-inner">
+          <div class="poll-title">Enquete rápida</div>
+          <button class="poll-option" type="button" data-option="a">
+            <span class="poll-option-fill" data-option-fill="a"></span>
+            <span class="poll-option-content">
+              <span class="poll-option-label">Sinto que sou só mais um fornecedor do meu cliente</span>
+              <span class="poll-option-count" data-option-count="a">0%</span>
+            </span>
+          </button>
+          <button class="poll-option" type="button" data-option="b">
+            <span class="poll-option-fill" data-option-fill="b"></span>
+            <span class="poll-option-content">
+              <span class="poll-option-label">Sou diferenciado e meu cliente me valoriza muito, inclusive nos reajustes</span>
+              <span class="poll-option-count" data-option-count="b">0%</span>
+            </span>
+          </button>
+          <div class="poll-total-line"><span data-poll-total>0</span> voto(s)</div>
+        </div>
       </div>
 
       <div class="slide-body" style="justify-content:center; align-items:center; text-align:center;">
@@ -2330,15 +2459,148 @@
   }
   updateBottomQr();
 
-  // ================= 4) INICIALIZAÇÃO =================
+  // ================= 4) PRESENÇA (contador de conectados) =================
+  const PRESENCE_URL = SUPABASE_URL + '/rest/v1/presence';
+  const HEARTBEAT_INTERVAL_MS = 10000; // cada dispositivo avisa que está ativo a cada 10s
+  const PRESENCE_STALE_SECONDS = 25;   // se não avisar em 25s, some da contagem
+  let presenceTimer = null;
+
+  const peopleCount = document.createElement('span');
+  peopleCount.style.cssText = 'margin-left:2px;padding-left:8px;border-left:1px solid rgba(255,255,255,0.18);';
+  peopleCount.textContent = '👥 …';
+  badge.insertBefore(peopleCount, copyBtn);
+
+  function sendHeartbeat(){
+    fetch(PRESENCE_URL, {
+      method: 'POST',
+      headers: Object.assign({}, commonHeaders, { 'Prefer': 'resolution=merge-duplicates,return=minimal' }),
+      body: JSON.stringify({ room: sala, client_id: clientId, last_seen: new Date().toISOString() })
+    }).catch(function(err){ console.warn('[Presença] Falha ao enviar heartbeat:', err); });
+  }
+
+  function refreshPeopleCount(){
+    const cutoff = new Date(Date.now() - PRESENCE_STALE_SECONDS * 1000).toISOString();
+    fetch(PRESENCE_URL + '?room=eq.' + encodeURIComponent(sala) + '&last_seen=gte.' + encodeURIComponent(cutoff) + '&select=client_id', {
+      headers: commonHeaders
+    })
+      .then(function(res){ return res.json(); })
+      .then(function(rows){
+        peopleCount.textContent = '👥 ' + (Array.isArray(rows) ? rows.length : 0);
+      })
+      .catch(function(err){ console.warn('[Presença] Falha ao consultar contagem:', err); });
+  }
+
+  // ================= 5) ENQUETES (voto único por dispositivo, visível para todos) =================
+  const POLL_VOTES_URL = SUPABASE_URL + '/rest/v1/poll_votes';
+  const votedPolls = {}; // pollId -> true, depois de confirmado
+
+  function pollBoxes(){
+    return Array.from(document.querySelectorAll('.poll-box[data-poll-id]'));
+  }
+
+  // Marca visualmente que este dispositivo já votou nessa enquete.
+  function lockPollUI(box, chosenOption){
+    box.querySelectorAll('.poll-option').forEach(function(btn){
+      btn.classList.add('poll-disabled');
+      btn.classList.toggle('poll-voted', btn.getAttribute('data-option') === chosenOption);
+    });
+  }
+
+  // Registra o voto deste dispositivo (uma vez só, aplicado no banco pela chave primária).
+  function castVote(box, pollId, optionId){
+    if(votedPolls[pollId]) return;
+    votedPolls[pollId] = true;
+    lockPollUI(box, optionId);
+    fetch(POLL_VOTES_URL, {
+      method: 'POST',
+      headers: Object.assign({}, commonHeaders, { 'Prefer': 'return=minimal' }),
+      body: JSON.stringify({ room: sala, poll_id: pollId, client_id: clientId, option_id: optionId })
+    })
+      .then(function(){ refreshPollResults(box, pollId); })
+      .catch(function(err){ console.warn('[Enquete] Falha ao registrar voto:', err); });
+  }
+
+  // Verifica se este dispositivo já votou (ex.: recarregou a página) e trava a UI se sim.
+  function checkAlreadyVoted(box, pollId){
+    fetch(POLL_VOTES_URL + '?room=eq.' + encodeURIComponent(sala) + '&poll_id=eq.' + encodeURIComponent(pollId) +
+      '&client_id=eq.' + encodeURIComponent(clientId) + '&select=option_id', {
+      headers: commonHeaders
+    })
+      .then(function(res){ return res.json(); })
+      .then(function(rows){
+        if(rows && rows.length){
+          votedPolls[pollId] = true;
+          lockPollUI(box, rows[0].option_id);
+        }
+      })
+      .catch(function(err){ console.warn('[Enquete] Falha ao verificar voto existente:', err); });
+  }
+
+  // Busca todos os votos da enquete e atualiza as barras/porcentagens para todo mundo.
+  function refreshPollResults(box, pollId){
+    fetch(POLL_VOTES_URL + '?room=eq.' + encodeURIComponent(sala) + '&poll_id=eq.' + encodeURIComponent(pollId) + '&select=option_id', {
+      headers: commonHeaders
+    })
+      .then(function(res){ return res.json(); })
+      .then(function(rows){
+        rows = Array.isArray(rows) ? rows : [];
+        const total = rows.length;
+        const counts = {};
+        rows.forEach(function(r){ counts[r.option_id] = (counts[r.option_id] || 0) + 1; });
+        box.querySelectorAll('.poll-option').forEach(function(btn){
+          const opt = btn.getAttribute('data-option');
+          const n = counts[opt] || 0;
+          const pct = total ? Math.round((n / total) * 100) : 0;
+          const fillEl = box.querySelector('[data-option-fill="' + opt + '"]');
+          const countEl = box.querySelector('[data-option-count="' + opt + '"]');
+          if(fillEl) fillEl.style.width = pct + '%';
+          if(countEl) countEl.textContent = pct + '%';
+        });
+        const totalEl = box.querySelector('[data-poll-total]');
+        if(totalEl) totalEl.textContent = String(total);
+      })
+      .catch(function(err){ console.warn('[Enquete] Falha ao consultar resultados:', err); });
+  }
+
+  function initPolls(){
+    pollBoxes().forEach(function(box){
+      const pollId = box.getAttribute('data-poll-id');
+      box.querySelectorAll('.poll-option[data-option]').forEach(function(btn){
+        btn.addEventListener('click', function(){
+          if(votedPolls[pollId]) return;
+          castVote(box, pollId, btn.getAttribute('data-option'));
+        });
+      });
+      checkAlreadyVoted(box, pollId);
+      refreshPollResults(box, pollId);
+    });
+  }
+
+  function refreshAllPolls(){
+    pollBoxes().forEach(function(box){
+      refreshPollResults(box, box.getAttribute('data-poll-id'));
+    });
+  }
+
+  // ================= 6) INICIALIZAÇÃO =================
   ensureRoom().then(function(){
     pollState(); // sincroniza imediatamente com o que já existir na sala
     dot.style.background = '#22c55e';
     pollTimer = setInterval(pollState, POLL_INTERVAL_MS);
   });
 
+  initPolls();
+  sendHeartbeat();
+  refreshPeopleCount();
+  presenceTimer = setInterval(function(){
+    sendHeartbeat();
+    refreshPeopleCount();
+    refreshAllPolls();
+  }, HEARTBEAT_INTERVAL_MS);
+
   window.addEventListener('beforeunload', function(){
     if(pollTimer) clearInterval(pollTimer);
+    if(presenceTimer) clearInterval(presenceTimer);
   });
 
 })();
