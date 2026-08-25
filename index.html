@@ -1205,6 +1205,17 @@
     .poll-inner{padding:10px 12px 10px;}
     .poll-option-label{font-size:12px;}
   }
+
+  /* ===== MODO ESPECTADOR (adicionado) ===== */
+  body.is-viewer .nav-btn,
+  body.is-viewer .dot-btn{
+    pointer-events:none;
+    opacity:0.35;
+    cursor:not-allowed;
+  }
+  body.is-viewer .nav-btn{
+    filter:grayscale(1);
+  }
 </style>
 <script>
   function setRealVh(){
@@ -2406,12 +2417,25 @@
       .catch(function(err){ console.warn('[Sync] Falha ao consultar estado:', err); });
   }
 
-  // "Encapsula" goTo/goNext/goPrev (já existentes) para, depois de navegar
-  // localmente, replicar o novo estado para os outros dispositivos.
+  // "Encapsula" goTo/goNext/goPrev (já existentes). Só o apresentador
+  // (link com ?apresentador=TOKEN correto) pode de fato navegar; quem
+  // acessa o link normal (ex.: via QR code) só recebe as atualizações.
+  const PRESENTER_TOKEN = 'imlog-day-2026'; // troque por outro código se quiser
+  const isPresenter = params.get('apresentador') === PRESENTER_TOKEN;
+
   const _goTo = goTo, _goNext = goNext, _goPrev = goPrev;
-  goTo = function(n){ _goTo(n); pushState(); };
-  goNext = function(){ _goNext(); pushState(); };
-  goPrev = function(){ _goPrev(); pushState(); };
+  if(isPresenter){
+    goTo = function(n){ _goTo(n); pushState(); };
+    goNext = function(){ _goNext(); pushState(); };
+    goPrev = function(){ _goPrev(); pushState(); };
+  } else {
+    // Espectador: navegação local desativada. O slide só muda quando
+    // chega uma atualização remota do apresentador (via applyRemoteState).
+    goTo = function(){};
+    goNext = function(){};
+    goPrev = function(){};
+    document.body.classList.add('is-viewer');
+  }
 
   // ================= 3) INDICADOR VISUAL (não mexe no CSS existente) =================
   const badge = document.createElement('div');
@@ -2423,7 +2447,7 @@
   const dot = document.createElement('span');
   dot.style.cssText = 'width:8px;height:8px;border-radius:50%;background:#f59e0b;transition:background .2s;';
   const label = document.createElement('span');
-  label.textContent = 'Sala: ' + sala;
+  label.textContent = (isPresenter ? '🎤 Apresentador · ' : '👀 Espectador · ') + 'Sala: ' + sala;
   const copyBtn = document.createElement('button');
   copyBtn.textContent = 'Copiar link';
   copyBtn.style.cssText = 'margin-left:4px;padding:3px 8px;border-radius:999px;border:1px solid rgba(255,255,255,0.18);' +
